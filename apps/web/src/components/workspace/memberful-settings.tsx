@@ -11,8 +11,9 @@ import { MemberfulLink, memberfulNewWebhook, useMemberfulAddresses } from "./mem
 // line and its switch, as the project's owner asked (2026-10-26): turning it on before Ember has the keys
 // opens Set up Memberful, which turns it on once they're kept, and once it's on, it has Members only,
 // which keeps everyone else out, where Memberful sends members back to and its webhook, and Change keys,
-// which opens Set up Memberful again. Laid out as the other ways to join are, with Members only's switch
-// inside it.
+// which opens Set up Memberful again, beside Set up email while members could sign in with a code once
+// Ember can send email, as Email domain's card has it. Laid out as the other ways to join are, with
+// Members only's switch inside it.
 
 const NOTE = "text-[0.8em] text-muted-foreground max-md:text-[12px]";
 
@@ -25,6 +26,8 @@ interface Props {
   keys: WorkspaceSettings["memberfulKeys"];
   /** Opens Set up Memberful, calling `then`, if given, once it has kept the keys. */
   onSetUp: (then?: () => void) => void;
+  /** Opens Set up email, which the card offers while members could sign in with a code once Ember can send email. */
+  onSetUpEmail: () => void;
   /** Where Memberful's switch is: where it was moved to while that's saved, or else where the workspace has it. */
   checked: boolean;
   onCheckedChange: (on: boolean) => void;
@@ -37,19 +40,31 @@ interface Props {
   membersOnlySaving?: boolean;
   /** Why the switch can't be moved while another way to join is on, said in place of what it does, or null. */
   setAside?: string | null;
+  /** What's said in place of Members only's switch while SSO only is on, when the switch turns both on and off, or null. */
+  beside?: string | null;
+  /** What's said in place of what it does while SSO only closes it, or null. */
+  closed?: string | null;
+  /**
+   * Whether members sign in on Ember's own sign-in page with a code it emails them: "emailed" while Ember
+   * can send email, "unsendable" until it can, or null when the card can't tell, as while the deployment's
+   * secrets may lack the custom app's API key, which finds a member by email address.
+   */
+  codes?: "emailed" | "unsendable" | null;
 }
 
 /**
  * Memberful, for administrators: its switch, and while it's on, Members only's, where Memberful sends
  * people back to, and Change keys, or the steps to hear Memberful's webhooks while the deployment's
- * secrets lack what they take. Turned on before Ember has the keys, it opens Set up Memberful instead,
- * and while it's on without them, it says nobody can sign in with Memberful until it's set up again.
+ * secrets lack what they take, and Set up email while its codes wait for it. Turned on before Ember has
+ * the keys, it opens Set up Memberful instead, and while it's on without them, it says nobody can sign in
+ * with Memberful until it's set up again.
  */
 export function MemberfulSettings({
   site,
   webhooks,
   keys,
   onSetUp,
+  onSetUpEmail,
   checked,
   onCheckedChange,
   membersOnly,
@@ -57,6 +72,9 @@ export function MemberfulSettings({
   memberfulSaving = false,
   membersOnlySaving = false,
   setAside = null,
+  beside = null,
+  closed = null,
+  codes = null,
 }: Props) {
   const { redirectUrl, webhookUrl } = useMemberfulAddresses();
   // Without the keys, which the server would refuse it for, turning it on sets it up first.
@@ -76,12 +94,19 @@ export function MemberfulSettings({
               "It's on, but Ember no longer has your Memberful site's keys, so nobody can sign in with Memberful until it's set up again."
             ) : setAside !== null ? (
               setAside
+            ) : closed !== null && site !== null ? (
+              closed
             ) : site === null ? (
               "Members of a Memberful site join and sign in with their Memberful account. Turning this on sets up Memberful first."
             ) : (
               <>
-                Members of <strong className="wrap-anywhere">{site}</strong> join and sign in with their Memberful account. Turned off, it lets nobody new
-                join, but those who did keep signing in with it.
+                Members of <strong className="wrap-anywhere">{site}</strong> join and sign in with their Memberful account.
+                {codes === "emailed" && " They sign in on Ember's own sign-in page with a code it emails them, or on Memberful's."}
+                {codes === "unsendable" && " Once Ember can send email, they can sign in on its own sign-in page with a code it emails them."}
+                {/* Beside SSO only, turning it off turns Members only off too, which closes it. */}
+                {beside === null
+                  ? " Turned off, it lets nobody new join, but those who did keep signing in with it."
+                  : " Turned off, it lets nobody in while SSO only is on, not even those who joined with it."}
                 {webhooks && " A member whose membership lapses is signed out until it's renewed."}
               </>
             )}
@@ -90,12 +115,14 @@ export function MemberfulSettings({
         <Switch
           checked={checked}
           onCheckedChange={switchTo}
-          disabled={setAside !== null || membersOnlySaving}
+          // Beside SSO only, it saves Members only's setting or its own, so it waits for either's move.
+          disabled={setAside !== null || membersOnlySaving || (beside !== null && memberfulSaving)}
           aria-labelledby="memberful-heading"
           aria-describedby="memberful-description"
         />
       </div>
-      {shown && site !== null && (
+      {shown && site !== null && beside !== null && <p className={cn(NOTE, "border-t pt-3")}>{beside}</p>}
+      {shown && site !== null && beside === null && (
         <div className="flex items-center gap-x-[1ch] gap-y-4 border-t pt-3">
           <div className="min-w-0 flex-1">
             <div id="members-only-heading">Members only</div>
@@ -114,7 +141,9 @@ export function MemberfulSettings({
         </div>
       )}
       {!shown ? null : site === null ? (
-        <SetUpButton onSetUp={onSetUp} label="Set up Memberful" />
+        <div>
+          <SetUpButton onSetUp={onSetUp} label="Set up Memberful" />
+        </div>
       ) : (
         <>
           {keys === "secret" && !webhooks && <WebhookSteps site={site} webhookUrl={webhookUrl} />}
@@ -132,21 +161,24 @@ export function MemberfulSettings({
             )}
             {keys === "secret" && " The site and its keys are this Worker's secrets, MEMBERFUL_URL and the rest."}
           </p>
-          {keys === "saved" && <SetUpButton onSetUp={onSetUp} label="Change keys" />}
+          {(keys === "saved" || codes === "unsendable") && (
+            <div className="flex flex-wrap gap-3">
+              {keys === "saved" && <SetUpButton onSetUp={onSetUp} label="Change keys" />}
+              {codes === "unsendable" && <SetUpButton onSetUp={onSetUpEmail} label="Set up email" />}
+            </div>
+          )}
         </>
       )}
     </section>
   );
 }
 
-/** A button that opens Set up Memberful. */
+/** A button that opens a setup dialog, Set up Memberful's or Set up email's. */
 function SetUpButton({ onSetUp, label }: { onSetUp: () => void; label: string }) {
   return (
-    <div>
-      <button type="button" onClick={() => onSetUp()} className={BUTTON}>
-        {label}
-      </button>
-    </div>
+    <button type="button" onClick={() => onSetUp()} className={BUTTON}>
+      {label}
+    </button>
   );
 }
 
