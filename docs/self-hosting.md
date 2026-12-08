@@ -192,11 +192,13 @@ Before a release with big changes, Ember may publish betas of it, such as `v0.5.
 [releases page](https://github.com/NYLLON-SOFTWARE/ember-cloudflare/releases), marked as
 pre-releases, for trying what's coming. Nobody gets one without asking: Update Ember brings a copy
 releases alone, and a copy whose update script predates betas, as Ember 0.4.2's and earlier do,
-doesn't see them at all. While a beta is out ahead of the newest release, General offers it to an
-Ember on the newest release, in a reddish box of its own under the Ember card, since a beta is
-experimental: **Ember 0.6 beta 1 is out to try**, with its notes and how to try it. Admin on the rail
-has no dot for it. To know, the Worker asks GitHub for Ember's tags as `git ls-remote` does, with its
-check for the latest release, telling it nothing but the version it is.
+doesn't see them at all. While a beta is out ahead of the newest release, General offers it to any
+Ember it's newer than, in a reddish box of its own under the Ember card, since a beta is
+experimental: **Ember 0.6 beta 1 is out to try**, with its notes and how to try it. The box is there
+beside a release to update to, so that a new beta isn't missed, but not on an earlier beta no release
+has passed, whose card says the new beta is available, as Update Ember brings it. Admin on the rail
+has no dot for the box. To know, the Worker asks GitHub for Ember's tags as `git ls-remote` does,
+with its check for the latest release, telling it nothing but the version it is.
 
 To try a beta:
 
@@ -207,13 +209,15 @@ To try a beta:
   `pnpm build`, which `pnpm dev` serves the app from, `pnpm dev`, and `pnpm seed` for a community
   to try it in, as [Development](development.md#getting-started) says.
 - On a copy you have: run its beta workflow, **Update Ember to its newest beta**, from the Actions
-  tab, and merge the pull request it opens. For a copy the deploy told the Worker about, General's
-  **Open GitHub action to try it** opens the workflow on GitHub, where **Run workflow** runs it, or,
-  while the copy hasn't the workflow, **Add GitHub action to try betas** opens GitHub's editor with
-  Ember's filled in, `apps/worker/scripts/update-ember-beta.yml`, for you to commit. It runs the update
-  script from Ember's newest release or beta rather than the copy's own, so it works however old the
-  copy is. Update Ember's **Take Ember's newest beta** box, in the workflow Ember has had since 0.5
-  beta 1, does the same with the copy's own script. Elsewhere, as on GitLab, run the beta's script in a
+  tab, and merge the pull request it opens. As it opens that, the run closes any update still open
+  for an earlier version, deleting its branch, which turns its release down, as closing it would.
+  For a copy the deploy told the Worker about, General's **Open GitHub action to try it** opens the
+  workflow on GitHub, where **Run workflow** runs it, or, while the copy hasn't the workflow,
+  **Add GitHub action to try betas** opens GitHub's editor with Ember's filled in,
+  `apps/worker/scripts/update-ember-beta.yml`, for you to commit. It runs the update script from
+  Ember's newest release or beta rather than the copy's own, so it works however old the copy is.
+  Update Ember's **Take Ember's newest beta** box, in the workflow Ember has had since 0.5 beta 1,
+  does the same with the copy's own script. Elsewhere, as on GitLab, run the beta's script in a
   clone of the copy, and push the branch it makes:
 
   ```sh
@@ -232,10 +236,11 @@ A copy that runs a beta is offered the betas after it, then the release, each as
 any update's, and from then on releases alone, until it asks for a beta again. A pull request for a
 beta it asked for stays open until a release passes it. Its General says it's a beta, ahead of the
 newest release, and the newest beta until a later one is out, which it says is available, then the
-release, as Admin's dot does. General learned of betas in 0.5 beta 2, so 0.5 beta 1's says nothing of
-the betas after it, though Update Ember and the beta workflow bring them. A beta's migrations count as
-released ones, so a copy goes from beta to beta to release as it does from release to release, and
-reverting a beta's update leaves tables the release before it still works with.
+release, as Admin's dot does, beside the box for any beta out ahead of it. General learned of betas
+in 0.5 beta 2, so 0.5 beta 1's says nothing of the betas after it, though Update Ember and the beta
+workflow bring them. A beta's migrations count as released ones, so a copy goes from beta to beta to
+release as it does from release to release, and reverting a beta's update leaves tables the release
+before it still works with.
 
 ### The build's token
 
@@ -356,10 +361,23 @@ Workspace settings' Membership, where each way has a switch:
 - Memberful, below, lets in the members of a Memberful site, who sign in with their Memberful
   accounts while everyone else keeps a password. Its Members only switch keeps signing in to them
   and administrators.
+- [Single sign-on](#single-sign-on), below, lets in the people of an identity provider that speaks
+  OpenID Connect, such as Zitadel, Keycloak, Authentik, Okta, Microsoft Entra ID or Google Workspace.
+  Its SSO only switch keeps signing in to them and administrators, as Members only does, and can't be
+  on with Open.
 
 While Open is on, Join link, Email domain and Memberful are set aside, keeping their settings, and
 while Memberful is members only, Open, Join link and Email domain are, so Open and Members only can't
 both be on. With all four off, only the people administrators invite by email, below, can join.
+
+Members only and SSO only can be on together, for a community whose paying members sign in with
+Memberful and whose staff sign in with single sign-on: then those two, administrators and the people
+they invite are the only ones who sign in. While one of them is on, the other way lets nobody in, not
+even the people linked to it, unless it's the only way in too, so turning it on in Who can join turns
+on its only switch with it. Meanwhile, someone who joined with the other way has no password to reset,
+so only an administrator's sign-in link lets them in. Nor can someone without a password whom one way
+signs in connect an account at the other from their profile, since holding their session would be all
+there was to check before adding a way in.
 
 To have open sign-up, Email domain's page and the page for a forgotten password check that whoever
 uses them is a person, an administrator sets up [Turnstile](https://developers.cloudflare.com/turnstile/),
@@ -437,20 +455,47 @@ environment has them, so the Preview workflow passes repository secrets of the s
 
 While it's on, the sign-in page offers Member? Sign in with Memberful under its form. Someone with an
 active subscription, or the all access pass, signs in as the person their Memberful account is
-linked to, or else joins as a new member, in every open room, and everyone else joins and signs in
-as before. Accounts are linked by the Memberful site and the member's id there, never by email
-address, since Memberful lets anyone register an address without proving it's theirs: someone new
-whose Memberful email address someone here has already is turned away, and asked to sign in with
-their password. At another address, even the same site's, every member would be someone new, so
-once anyone has signed in with Memberful, Set up Memberful keeps the site, asking only for its keys,
-and a `MEMBERFUL_URL` should keep it too. Turning Memberful off stops anyone new joining with it, but
+linked to, or else joins as a new member, in every open room, and goes on from a welcome page where
+they choose their photo, name and username, which starts as their name in lowercase letters and
+numbers. Everyone else joins and signs in as before. Accounts are linked by the Memberful site and
+the member's id there, not by email address, since Memberful lets anyone register an address without
+proving it's theirs: someone new whose Memberful email address someone here has already is turned
+away, and asked to sign in with their password, unless a code Ember emailed proved the address theirs,
+below. At another address, even the same site's, every member would be someone new, so once anyone
+has signed in with Memberful, Set up Memberful keeps the site, asking only for its keys, and a
+`MEMBERFUL_URL` should keep it too. Turning Memberful off stops anyone new joining with it, but
 whoever signed in with it has no password, so they keep signing in with it, and the sign-in page
 keeps offering it, while Ember has the keys.
 
+While Ember can send email, below, and has the custom app's API key, which Set up Memberful always
+has, and the deployment's secrets have as `MEMBERFUL_API_KEY`, Sign in with Memberful asks for the
+member's email address on the sign-in page itself, rather than sending them to Memberful's page. Email
+me a code emails that address an 8-digit code once Memberful's admin API finds a member with it, and
+the code signs them in as Memberful's page does. It works as a password reset's does: for 15 minutes,
+5 tries and only until a newer one is sent, each try counting against sign-in's limit, and Ember emails
+an address at most 3 times an hour, counting the other emails it sends it. Turnstile checks each ask
+while Ember has its keys, and until then each network can ask for 10 codes an hour. The page says the
+same whether or not Memberful has a member with the address, and Ember asks Memberful who has it again
+only once the code is right. Under the form, Prefer Memberful's page? Continue with Memberful signs in
+there instead. Memberful's documentation doesn't name the admin API's query for a member by email
+address, so Ember finds it in the API's schema, and emails no codes, saying why in the Worker's logs,
+should the schema stop having exactly one.
+
+Since the code proves the address is the member's, it also signs in someone here who proved the
+address theirs too, by joining with an invitation or Email domain's link, which Ember emailed to it,
+and hasn't changed it since: their Memberful account is connected to theirs, as connecting it from
+their profile does, below, so their membership counts as anyone's from then on, and they keep their
+password. Anyone else here with the address is asked for their password instead, as on Memberful's
+page: an administrator, who connects Memberful from their profile, and someone whose address nothing
+proved, such as one who joined with the join link, where anyone can type a colleague's address. Only a
+member with an active membership is connected this way, and never to an account connected to another
+member of the site already.
+
 Members only, under Memberful, keeps Ember to the site's members: the sign-in page offers Sign in
-with Memberful in place of its form, Open, the join link and signing in with just a name are off,
-and only administrators and the people they invite sign in with a password, who need no membership.
-Sessions people have go on, and turning it off brings the other ways and passwords back.
+with Memberful in place of its form, asking for a code itself while Ember emails them, Open, the join
+link and signing in with just a name are off, and only administrators and the people they invite sign
+in with a password, who need no membership. Sessions people have go on, and turning it off brings the
+other ways and passwords back.
 
 While Memberful is members only, someone with an account from before connects their Memberful
 account to it with their password: from the Memberful section of their profile, or as they sign in
@@ -459,6 +504,16 @@ signed in as themselves, and from then on they sign in with Memberful, and their
 as anyone's. A connection is good for one try within ten minutes, and a new password, theirs or a
 reset, forgets the ones the old one started. Administrators, and the people they invite, can connect
 one too, and sign in either way.
+
+While Ember emails codes to sign in with, above, the profile's Memberful section asks for one too:
+with their password, Email me a code emails the address their Memberful account has, their own to
+begin with, a code that connects that account to theirs on the profile itself, keeping them signed
+in, and Prefer Memberful's page? Connect there connects on Memberful's page instead. It works as the
+sign-in page's code does, for 15 minutes and 5 tries, emailed only once Memberful finds a member with
+the address, and the section says the same whether or not it does. Each network can ask for 10 an
+hour, whether or not Ember has Turnstile's keys, since nothing checks the profile's asks. A code works
+only for the person who asked for it, with the address it went to, and while their password is the
+one they gave: a new one, theirs or a reset, forgets it.
 
 The Memberful section of a profile names the account that's connected, as Memberful describes it,
 and Disconnect Memberful, with their password, unlinks it and ends their other sessions, as a new
@@ -490,6 +545,141 @@ Administrators see suspended members dimmed in Workspace settings, where they ca
 everyone else sees them as removed. All of this goes on whether Memberful is on or not, since its
 members keep signing in with it once it's off.
 
+### Single sign-on
+
+People can join and sign in with an account at an identity provider that speaks
+[OpenID Connect](https://openid.net/developers/how-connect-works/), the standard most providers
+share. Ember uses the authorization code flow with PKCE, checks every ID token against the
+provider's published keys, and needs nothing from any one provider, so the steps are much the same
+everywhere. It's off until an administrator sets a provider up on the Single sign-on card in
+Workspace settings:
+
+1. At the provider, register a web app for Ember that uses the authorization code flow with a client
+   secret. Give it the redirect URI `https://<Ember's address>/auth/sso/callback`, and, if the
+   provider offers back-channel logout, the logout URI
+   `https://<Ember's address>/auth/sso/backchannel_logout`. The card shows both, with Ember's custom
+   domain if it has one. Let it give refresh tokens, often called the refresh token grant or
+   `offline_access`.
+2. On the card, give the provider's issuer, the address its discovery document lives under (Ember
+   reads `<issuer>/.well-known/openid-configuration` and checks it names the same issuer), and the
+   app's Client ID and Client Secret, which Ember keeps encrypted. The name is what the sign-in page's
+   button says: Sign in with Acme.
+3. Turn on Single sign-on under Who can join, and SSO only too if everyone but administrators and the
+   people they invite should sign in with the provider.
+
+A deployment can give the issuer and app as the secrets `SSO_ISSUER`, `SSO_CLIENT_ID` and
+`SSO_CLIENT_SECRET` instead, which take the place of any the card set up. `pnpm run deploy` uploads
+them when its environment has them, and the Preview workflow passes repository secrets of the same
+names through.
+
+Someone who signs in with the provider signs in as the person their account there is linked to, or
+else joins as a new member, in every open room, named as the provider names them, passing over a
+name with a word Blocked words keeps out, with a username made from it. As with Memberful, someone new
+comes to the welcome page first, where both are theirs to change, and everyone here gets a DM
+welcoming them. Accounts are
+linked by the issuer and the account's subject there, so keep the issuer once people have signed in:
+at another issuer, even the same provider's at a new domain, everyone would be someone new.
+Someone new whose email address someone here has already is turned away and asked to sign in with
+their password, unless the card's Link accounts by verified email is checked. Then an
+address the provider says it verified links the account to whoever here has it, once, if only one
+person does, and only while Ember knows that address is theirs too: they joined with an invitation or
+an Email domain link Ember emailed to it, and haven't changed it since, and only when the
+account is in an allowed group, so that linking never suspends anyone. An address someone typed as
+they joined proves nothing, since anyone could type a colleague's, and administrators are never
+linked this way; they, and everyone else, can connect their account from their profile with their
+password. Only check it for a provider that verifies addresses and doesn't let people change their
+own, since whoever controls an address there gets the account here.
+
+The card's Allowed groups keep Ember to the people in at least one of them, as the claim the card
+names lists them: `groups` unless it says otherwise, as a list of names or an object keyed by them.
+With none listed, anyone the provider signs in is let in. Administrators, and the people they invite,
+need no group, as with Memberful. A sign-in under way as the card's Client ID, groups or claim change
+is turned back, to be tried again by the card as it is then. Extra scopes go in the card's Scopes, beside `openid`, `profile`,
+`email` and `offline_access`, which Ember always asks for, the last while the provider offers it.
+
+The provider keeps having its say after sign-in. Each sign-in keeps the refresh token the provider
+gave, encrypted, and once an hour the Workspace asks the provider again with it. When the provider no
+longer takes it, as once someone is removed or deactivated there, or signs out there, or their token
+expires unused, which it doesn't tell apart, the sessions that account signed in here end, and while
+SSO only is on without Members only, so do the rest of a member's, password ones included, since they
+can't sign in again without the provider. While Members only is on too, the sessions Memberful signed
+in stay, since Memberful still lets them in. Without SSO only, a member who has a password can still
+sign in with it: turn SSO only on to make the provider the only way in. When someone is no longer in
+an allowed group, they're suspended as a lapsed Memberful member is, until the next hourly check, or a
+sign-in, finds them in one again. A refreshed ID token that leaves the groups claim out puts its
+person in no group, but a refresh with no ID token goes by the userinfo endpoint, and when that leaves
+the claim out, as Entra's does, it says nothing of groups, so a provider that gives no ID token on
+refresh only enforces groups at the next sign-in, and one with neither a refreshed ID token nor a
+userinfo endpoint keeps its accounts while it takes their refresh tokens, without checking their
+groups. Ember needs the userinfo endpoint's answer only when there's no ID token, or when Allowed
+groups lists some and the ID token leaves the groups claim out; otherwise, while it's down, the ID
+token's word stands. An answer counts only whole: one whose ID token doesn't check out, or whose
+userinfo endpoint answers for someone else, or doesn't answer when it's needed, is no answer, and
+the answer to a check that began before the card started listing Allowed groups, or changed its
+groups claim, when it may not have needed the userinfo endpoint, is asked again a few minutes later. A
+provider that doesn't answer is asked again every few minutes, for a day, after which the sessions the
+account signed in end. The Workspace keeps one refresh token per account, the latest sign-in's, so
+with a provider that rotates refresh tokens, an answer lost on its way back ends that account's
+sessions here at the next check, as revoking the latest device's session there does for every device;
+signing in again starts them anew. A provider that gives no refresh token leaves nothing to ask with,
+so after sign-in only a back-channel logout or the next sign-in checks the account again. A provider
+that sends a back-channel logout ends the sessions that its session signed in here at once, or every
+session an account signed in, when it names the account, of those signed in by the time the logout
+was issued, as the provider's clock has it, so that one delivered late, or sent again, never ends a
+session signed in since. Someone linked to both a Memberful site and
+the provider is suspended only once neither lets them in, going by the Memberful membership only while
+Ember can ask Memberful's admin API, and by the provider only while it keeps a refresh token to ask
+with. A way in that's closed, because the other is the only way in, lets nobody back.
+
+One known gap: someone linked to both whose one way Ember doesn't keep reading, Memberful without
+`MEMBERFUL_API_KEY` or a provider that gives no refresh token, can go back and forth between suspended
+and active, as the other way's checks suspend them and signing in with the first lets them in again.
+
+Someone new is given the email address the provider gives only when the provider says it verified
+it, since some providers let people set their own, and otherwise joins without one, which they can
+add on their profile; their account there keeps it either way. As with Memberful, while the provider
+signs someone without a password in, as it does while it's set up, they aren't given one: their
+profile offers none, and the Worker refuses one, since a password would be another way in that
+holding their session was enough to make, and their account there stays connected. Once the provider
+is forgotten, or its issuer changes, it no longer signs them in: an administrator's sign-in link lets
+them in, and their profile offers a first password then. While SSO only is on, someone with an account from
+before connects theirs from their profile, or as they sign in with their password, as with
+Memberful's Members only, and disconnects it there too. Single sign-on and SSO only turn themselves
+off while there's no provider to sign in with, as once its secrets are gone or its saved secret no
+longer opens under a new SESSION_SECRET, so passwords work again. Keep at least one administrator with
+a password and an email address while SSO only is on, or [reset one's password](#resetting-a-password)
+to get back in if the provider is down.
+
+Some providers need a word of care:
+
+- Google's issuer, `https://accounts.google.com`, is every Google account's, so with an External
+  consent screen anyone with one can join. To keep it to your company, set the groups claim to `hd`,
+  the hosted domain Google names, and list your domain under Allowed groups.
+- Microsoft Entra ID's issuer has to be your tenant's, `https://login.microsoftonline.com/<tenant
+  ID>/v2.0`: the `common` and `organizations` addresses name a template rather than an issuer, which
+  Ember refuses. Entra lists groups by their IDs, and leaves them out of a token for someone in more
+  than about 200, who then isn't let in by group.
+- Keycloak gives refresh tokens for `offline_access` only to people with the role of that name, which
+  its default roles include; someone without it can't sign in, since Ember asks for it whenever the
+  discovery document lists it.
+
+#### Zitadel
+
+1. In a project, add an application of the type Web, with the authentication method Code (PKCE with
+   a client secret, which Zitadel calls `CODE` with `client_secret_basic`). Add the redirect URI
+   above, and, under the app's settings, the back-channel logout URI. Under Token Settings, check
+   Refresh Token.
+2. On the card, the issuer is your instance's address, such as `https://example.zitadel.cloud` or your
+   own domain, and the Client ID and Client Secret are the ones Zitadel shows once, as it creates the
+   app.
+3. To let in only some people, give them a role on the project, check User roles inside ID Token
+   under the app's Token Settings, set the card's groups claim to
+   `urn:zitadel:iam:org:project:roles`, and list the roles under Allowed groups.
+
+Zitadel's refresh tokens last 90 days by default however often they're used, after which the hourly
+check finds the provider no longer takes one and the person signs in again; raise the refresh token
+expiration in the instance's OIDC settings for longer.
+
 ### Sending email
 
 Ember sends email with [Resend](https://resend.com), with an API key an administrator gives it, or
@@ -497,7 +687,8 @@ with [Cloudflare Email Service](https://developers.cloudflare.com/email-service/
 binds as `EMAIL`. Under Email, in Workspace settings' Membership, Set up email walks an administrator
 through either, then the From address Ember's email comes from, under the community's name unless it
 names another, and sends them a test email as it finishes, so that it checks itself. Turning
-on Email domain, or Invite by email's Set up email, opens it too while Ember can't send email. Stop
+on Email domain, or Invite by email's Set up email, opens it too while Ember can't send email, as
+does Memberful's card while its members would sign in with a code Ember emails them. Stop
 sending email, beside it, takes the From address away, after which Ember emails nothing until email is
 set up again.
 
@@ -565,11 +756,25 @@ on again. A pair from Campfire's `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` work
 A new message is pushed from its room's Durable Object as the room tells the Workspace of it, to the
 subscriptions of the members who aren't viewing the room and want to hear of it: each person keeps
 one for each browser they turned notifications on in, which saves it again each time Ember opens
-there, and only the 10 saved most recently. Push services may contact whoever `VAPID_SUBJECT` names,
-a `mailto:` or `https:` address, about your pushes; without it they see this project's address. Each
-push is an outgoing request, of which the Workers Free plan allows 50 per invocation, so there the
-pushes past that, for a message with more subscribers or a run of messages sent together, fail and
-are logged; the Paid plan allows 10,000.
+there, and only the 10 saved most recently. A message that notifies the room, as @channel does, and
+@everyone in an open room, where everyone is, is pushed to everyone in it who hears its @mentions or
+more, as a mention of each of them would be, and one with @here to those of them whose Ember is in use,
+as Slack's are. Push services may contact
+whoever `VAPID_SUBJECT` names, a `mailto:` or `https:` address, about your pushes; without it they see
+this project's address. Each push is an outgoing request, of which the Workers Free plan allows 50 an
+invocation, so the room sends 40 of the pushes for a message, or for a run of messages sent together,
+itself, and hands the rest to the Workspace, 40 a call, each call an invocation with requests of its
+own: a message that notifies a room of hundreds reaches every one of them.
+
+An invitation into a huddle is pushed too, from the huddle's room, to the subscriptions of the
+people it reaches who have Ember in view nowhere, as [Huddles](#huddles) describes. Its pushes go
+the same way, 40 from the room and the rest through the Workspace.
+
+Anyone can pause their notifications, as Slack's Pause notifications does, from the bell with a line
+through it at the foot of the rail or on their profile: for 30 minutes, an hour, two hours, or until
+9 the next morning in their browser's time zone. Until then nothing is pushed to any of their
+browsers, an invitation into a huddle shows without its ring, and a half-moon on their picture tells
+everyone else. What came meanwhile stays unread, and nothing is pushed of it once the pause ends.
 
 ### Files
 
@@ -612,10 +817,14 @@ API, which has all the model's features, and Grok and Workers AI's through Cloud
 [REST API](https://developers.cloudflare.com/ai-gateway/usage/rest-api/), in Chat Completions, as AI
 Gateway's credits don't pay for Grok at the gateway's
 [xAI endpoint](https://developers.cloudflare.com/ai-gateway/usage/providers/grok/), where xAI answers
-"No credentials presented". Every model and every search goes through the gateway. Ember
-tells OpenAI and xAI not to keep the conversations, as each otherwise does for 30 days. AI Gateway Run
-lets the token send requests through every gateway on the account, with any provider keys stored on
-them, so keep it as safe as those keys.
+"No credentials presented". Every model and every search goes through the gateway. Its logs keep
+what each request asked and was answered, but for a question asked in a DM or a private room, which
+they keep only the model, tokens, cost and time of, with `cf-aig-collect-log-payload: false`, so that
+nobody reading them reads what only that conversation's people do;
+[Logpush](https://developers.cloudflare.com/ai-gateway/observability/logging/logpush/), if you turn it
+on, still exports everything. Ember tells OpenAI and xAI not to keep the conversations, as each
+otherwise does for 30 days. AI Gateway Run lets the token send requests through every gateway on the
+account, with any provider keys stored on them, so keep it as safe as those keys.
 
 The model menu lists the models Ember offers, by their makers, then Workers AI's, each with what a
 million tokens read and a million written cost, as [What it costs](#what-it-costs) says. Claude, GPT
@@ -678,10 +887,13 @@ question, @ember's note says they can pick another.
 
 Mention @ember in a room or a thread, or write to it in a DM, and it answers there: in the thread when
 it's asked in one, typing while its model answers. It reads the thread, its first message and latest 50
-replies, or else the room's latest 20 messages, each after its writer's name, at most about 40,000
-characters of them, and sends them through AI Gateway to the model, whose provider reads them. Its
-answer is a message of its own, in Markdown: links, bold, lists, quotes, code blocks and tables show as
-they do in people's messages, the pictures it links to show in a card under it, and its first web link
+replies, after the room's 10 messages before it, which show what led to the thread, such as the
+question an answer it's under was asked, or else the room's latest 20 messages, each after its writer's
+name, at most about 40,000 characters of them, a thread's own first, and sends them through AI Gateway
+to the model, whose provider reads them. Its
+answer is a message of its own, in Markdown: links, bold, strikethrough, lists, quotes, code blocks and
+tables show as they do in people's messages, as do emoji, which it's told to write as themselves rather
+than by names such as :tada:, the pictures it links to show in a card under it, and its first web link
 gets a preview, as a pasted link does. Both are only of addresses a person wrote in the messages it
 read, not a bot or @ember itself, or of the pages it came from, and a preview is never of Ember's own
 pages. Any other address shows only as a link, since one the model made up could carry what it read to
@@ -699,24 +911,35 @@ also turn on the gateway's
 dashboard, to check the questions, with the messages @ember reads, or the answers. When either blocks
 one, @ember's note says which, and that an administrator can change what it blocks there.
 
-For what was written before the messages it reads, @ember can search the room it's asked in, a tool
-Ember runs for it: its model answers with a call of the tool in place of an answer, Ember runs the
-search and asks the model again with what it found, and the model answers, or searches again. A search
-finds the room's messages that have every word the model gives, its threads' too, as Ember's search
-does for someone in the room, and never another room's, so an answer holds nothing its readers couldn't
-find themselves. It answers the newest 10 but those @ember was given with the question, which would
-only crowd out what's older, each with when it was written,
-who wrote it and at most 600 characters of what it says, which the model's provider reads as it does
-the conversation. An answer makes at most 5 such calls, then the model is told to answer with what it
-has, and they share the answer's limit of tokens, so a model that spends them all searching is cut
-short as any other answer is. Claude, GPT and Grok, the models the models file lists, are given the
-search, with nothing to turn on; Workers AI's models aren't, nor is a model kept from before Ember
-offered its own, or a test question, and a model that stops taking the tool is asked
-again without it: one refused only once it has searched answers without it, told what its searches
-found, in the tokens, and with the web searches and pages, the answer has left. Each call has the model read the conversation again, so an answer that searches costs
-that many more tokens read. A picture or a link that only a search found shows as a link, as the rule
-above has it, since the card and the preview are only of addresses in the messages @ember read with
-the question.
+For more of the room than the messages it reads, @ember has three tools Ember runs for it in the room
+it's asked in: its model answers with a call of one in place of an answer, Ember runs it and asks the
+model again with what it came to, and the model answers, or calls again. The search finds the room's
+messages, its threads' too, that have every word the model gives, or that someone it names wrote, or
+both, as Ember's search does for someone in the room. It knows someone by the name they have or by the
+one a message @ember was given or read gives them, which they may have changed since, and answers the
+newest 10 but those @ember was given with the question, which would only crowd out what's older, at most
+600 characters of each. Reading the room answers 40 of its messages at a time, oldest first: those
+before the question, or before the thread it's asked in, which take in what @ember was given, so that
+the model learns their ids, or those before or after a message the model names, at most 2,000 characters
+of each, with where to read on. Reading a thread answers the message it's under and its newest 40
+replies, or the 40 before a reply the model names, of the thread @ember is asked in or of a message the
+model names. Each message comes with when it was written, its id, which the tools take, the thread it's
+a reply in or how many replies its own has, who wrote it and what it says, which the model's provider
+reads as it does the conversation. None of them reads another room, and an id finds only the room's own
+messages, so an answer holds nothing its readers couldn't find themselves. An answer's calls of them
+read at most 80,000 characters of the room between them, about 20,000 tokens, twice what it's given with
+the question, counting what it read before it waited at a call of an app's tool, then the model is told
+it has read enough and to answer with what it has. An answer makes at most 20 calls, of these and [apps'
+tools](#apps) together, then the model is told to answer with what it has, and they share the answer's
+limit of tokens, so a model that spends them all reading is cut short as any other answer is. Claude,
+GPT and Grok, the models the models file lists, are given the tools, with nothing to turn on; Workers
+AI's models aren't, nor is a model kept from before Ember offered its own, or a test question, and a
+model that stops taking the tools is asked again without them: one refused only once it has called them
+answers without them, told what its calls found, in the tokens, and with the web searches and pages, the
+answer has left. Each call has the model read the conversation again, with all it has read since, so an
+answer that reads the room costs that many more tokens read. A picture or a link that only the tools
+found shows as a link, as the rule above has it, since the card and the preview are only of addresses in
+the messages @ember read with the question.
 
 @ember can also show cards under its answer, as a chat bot's [Slack-compatible
 webhook](slack-webhooks.md) does, for where something stands, a report, options to compare, a table or
@@ -730,9 +953,11 @@ or posts no card Ember keeps, stays the code it's written as, as does one in a l
 answer too long for a message keeps as many of its cards as fit, each whole, and as much of its text as
 fits beside them, counting the cards' text.
 
-What Ember tells @ember and every agent teaches them to make cards: when a card helps, as for where
-something stands, and when to leave one out, as from a conversational reply; each block a card shows,
-with how it shows and what it's for; Slack's markup, which isn't Markdown; what doesn't show; and an
+What Ember tells @ember and every agent teaches them to make cards: when a card helps, as whenever
+someone asks for one, or for where something stands, and when to leave one out, as from a
+conversational reply; that one asked for is made even when the model couldn't find all it should show,
+showing what it found and saying in it what it couldn't; each block a card shows, with how it shows
+and what it's for; Slack's markup, which isn't Markdown; what doesn't show; and an
 example of a focused card. That's about 1,800 tokens of each question on Claude's models. It comes with
 the rest of what's the same from question to question, ahead of the date and where the question's asked,
 so that a provider that caches the start of a prompt on its own, as OpenAI's does, can reuse it.
@@ -776,7 +1001,7 @@ and OpenAI's [web search](https://platform.openai.com/docs/guides/tools-web-sear
 Workers AI's models search with a tool of Ember's own, which the Worker runs with Cloudflare's
 [Web Search API](https://developers.cloudflare.com/web-search/) through the same gateway: each search
 finds 5 pages, and the model reads what the search says of each, up to 2,000 characters, though not the
-pages themselves. Grok's searches count among the 5 calls an answer makes of Ember's tools, with its
+pages themselves. Grok's searches count among the 20 calls an answer makes of Ember's tools, with its
 searches of the room. A model kept from before in Chat Completions,
 as Google's are, has no such tools, which the page says, its switch opening Set up Ember AI to choose
 another model. Turning it on asks the model that answers everyone a question it has to search the web
@@ -794,8 +1019,12 @@ is told to say it can't, and that they can pick one that can. While it's on, @em
 times an answer and reads at most 3 pages, each cut to about 10,000 tokens: pages people link to, or
 that its searches find. Its answer is what it writes after it last searches, and a line under it links
 to the pages it cites and the pages it read, by their titles, at most 10, leaving out those the answer
-links to itself. Grok and Workers AI's models can't cite pages with Ember's tool, so their line links to those their searches found,
-each search's first ones first. A model that stops taking the tools is asked again without them, told
+links to itself. Grok's and Workers AI's APIs have no citations of their own, so Ember numbers the pages
+their searches find, counting on across an answer's searches, and asks the model to cite a page by its
+number in brackets, as [2], after what it takes from it. Ember takes those numbers out of the answer,
+but in code, and its line links to the pages they cite, in the order the answer first cites them, with
+any whose address the answer writes; one that cites none has no line, and still counts as searching
+when the switch is turned on. A model that stops taking the tools is asked again without them, told
 it can't search this time. Its searches are written from the conversation, so the provider's search
 sees what the room was asking about. While it's off, @ember is told it can't search, and that an
 administrator can turn Search the web on.
@@ -857,6 +1086,17 @@ logs and spend limits tell the agents apart by `agent_id`, as [Ember AI](#ember-
 AI off takes every agent out of its rooms, as it does @ember, and keeps them, to come back as they were
 when it's on again, in the open rooms there are then.
 
+What an agent, or @ember, reads stays in the conversation it's asked in, by Ember's code rather than
+its instructions. It's asked only in a room or DM it's in, and reads that one alone: the conversation
+it's given, and what the room's tools find, which read no other room. So nothing said in a DM or
+a private room reaches another room through it, or anyone who isn't there, even someone who is in both
+asking elsewhere. Agents join the rooms open to everyone; a private room or a DM has one only when its
+people add it, and a DM's people never change, so nobody can put an agent in someone else's. An agent
+keeps nothing from one question to the next but what the room keeps. In a DM or a private room, every
+call of an app's tool asks first, even [one always allowed](#apps), and AI Gateway's logs keep nothing
+of what's said. The model's provider still reads what it's asked, and a chat bot in the same room reads
+it all by its key, as anyone in the room can.
+
 The Agent badge follows an agent's name wherever it shows, so nobody takes it for a person: on its
 messages, deleted agents' too, on a DM with it alone in the sidebar and the room's header, in the
 mention prompt and New direct message, and on its profile. The profile shows everyone what the agent
@@ -870,11 +1110,50 @@ room, and a button that starts a DM with it. People who aren't administrators ar
 agents anyone can ask. Administrators are listed the ones kept for them too, marked Admins only or
 Admin DMs only, with a link to each agent's page and to New agent.
 
+#### In a room's conversation
+
+While Ember AI is on, an administrator can make @ember, or an agent, part of a room's conversation,
+under AI in the conversation in the room's settings: one a room, of those in the room that anyone can
+ask, so not one kept for administrators. It then reads every message people write there, in the
+room's timeline and in its threads, and joins in when it can help, as a teammate would, without anyone
+mentioning it. Everyone in the room sees which it is, after the room's name in its header and in the
+room's settings. Only administrators pick it or take it out, as they turn Huddles and Room-wide mentions
+on or off.
+
+It doesn't answer every message. Once the room has been quiet for 3 seconds, with nobody typing, it
+reads what's new there in one question to its model, which is told that nobody asked it anything: to
+reply when someone talks to it, by name or not, asks something it can help with, or has something
+useful to add to, and otherwise to stay quiet, which posts nothing. Someone counts as typing until
+their app has said nothing of it for 5 seconds, as the apps show it, so a draft left unsent doesn't
+hold it back. A busy room is read at least every 15 seconds, however much people write. A thread is a conversation of its own, answered in the thread.
+While it's answering there it reads nothing more, and once it's done it reads what came meanwhile. A
+mention still answers at once, as ever, and a turn it was taking as someone mentioned it posts nothing,
+since the answer reads the same messages. A message that mentions another agent, or @ember while an
+agent is the one in the conversation, is left to the one it asks, so the two don't both answer it. Each
+turn reads what's new, back to the first message it hadn't read, and what came before as a mention
+does: the room's latest 20 messages at least and 50 at most, or a thread's latest 50 replies, within the
+40,000 or so characters an answer reads. Should the last message before a lull be deleted first, it
+reads up to the latest that's left. What a room has heard and not yet read is kept
+in memory only, so a turn lost to the room's object restarting is made up by the next message.
+
+It never hears a bot's message, @ember's and the agents' among them, nor its own answers, so nothing
+can keep it talking. Nobody asked it to do anything, so it calls no app's tools and no room's tools in
+its turns, and shows nobody it's typing while its model decides whether to say anything. @ember answers
+there with its own model and dials, not those of whoever wrote last, and an agent with its own. In a
+private room, AI Gateway's logs keep nothing of what it reads, as for a question asked there. The room
+keeps the one picked while it can't be in the conversation, while Ember AI is off, or it's taken out of
+the room or kept for administrators, and it takes part again once it can. Meanwhile the room's settings
+show administrators the one picked, saying it can't join in right now, where they can pick another, or
+Nobody, and the room's header no longer names it, for everyone in the room, until it's back. Deleting
+the agent takes it out for good.
+
 #### What Ember adds around the instructions
 
 Ember writes the rest of @ember's and each agent's system prompt around their instructions: who they are
 before them, and after them how the chat shows Markdown and pictures, how to show cards, what they may
-do on the web, the date, and where they're asked, last, as it changes from question to question most.
+do on the web, the date and time, and where they're asked, last, as it changes from question to
+question most. The time is in UTC, as Ember doesn't know where each person asking is, so the model is
+told that for them it may still be the day before, or already the next.
 Under What Ember adds around them, on @ember's page and each agent's, a box headed Modify with caution
 keeps it as Ember writes it until Modify is pressed, as a change there can leave a model unsure who it
 is, where it's asked or what the chat can show. Modify opens the template Ember fills in each time it's
@@ -889,7 +1168,7 @@ asked, up to 10,000 characters, with what each placeholder stands for:
 | `{{words}}` | About how many words it may answer in, from Answer length |
 | `{{cards}}` | How it can show cards under its answer with Slack payloads: when they help, what they can hold, and an example |
 | `{{web}}` | What it may do on the web, or who could let it |
-| `{{today}}` | Today's date, in UTC |
+| `{{today}}` | Today's date and the time, in UTC, as Tuesday, November 17, 2026 at 01:54 |
 | `{{instructions}}` | The instructions, which it needs once |
 
 The preview above it follows what's typed, and the box says why Ember can't take a template, before
@@ -919,16 +1198,21 @@ with more than 4 MB. A server that asks for a sign-in is connected by [signing i
 
 An administrator picks the tools each agent may use, and an agent calls one only once someone allows
 that call, on a card in the room, unless the administrator has that agent's calls of the tool always
-allowed.
+allowed, which counts in open rooms alone: in a DM or a private room every call asks first, so that
+nothing said there goes to an app unless someone in it allows it.
 
 - **The address** is an `https` one, or `http` on `localhost`, for a server you're developing, with no
   name and password in it. Ember asks only that address: it follows no redirect, and it looks the name
   up first and refuses one that resolves to a private address, as [link previews](#security-notes) do,
-  so a server can't send Ember, or the token, anywhere else.
+  so a server can't send Ember, or the token, anywhere else. Ember's own address is refused too, the
+  one you're using and any other it knows reaches it, at any port: its MCP server, for
+  [outside AI](#outside-ai), would have the agents read what your sign-in to it reads, DMs and private
+  rooms too, for whoever asks them. An app connected at one before isn't called.
 - **The token** goes to the server with every request, as `Authorization: Bearer`. Ember keeps it
   encrypted, as it keeps Ember AI's API token, and never shows it again: the app's page says only that
   it has one. Type another to replace it, or check **Send no token** to stop sending one. Either has
-  Ember ask the server again before it saves, as another address does.
+  Ember ask the server again before it saves, as another address does. The token goes only to the
+  address it was given for, so another address needs it typed again, or **Send no token**.
 - **The tools** show on the app's page, each by its name there, with its title and what the server
   says it does, which is the server's word and not Ember's. Ember keeps up to 100, each with a name of
   letters, digits, `_`, `-` and `.`, a description up to 1,500 characters and a schema of what it takes
@@ -952,15 +1236,28 @@ allowed.
   it, linked to their pages, and whether the server changed it or no longer has it. Ember also finds
   a change as it goes to call a tool: it then reads the app's tools again, so the tool is set aside
   from that call on, without waiting for an administrator to read them. An app whose server has
-  come to have no tools Ember can use keeps none, which its page and the agents' say.
+  come to have no tools Ember can use keeps none, which its page and the agents' say. An agent is
+  still told of a tool set aside for it, by its name, but not what its server says of it now, and
+  never calls it: asked for what it does, the agent says that its app changed it and an
+  administrator has to pick it again on the agent's page, or that its app no longer has it, rather
+  than only that it can't.
 - **A call** is the model's to ask for and a person's to allow. Claude, GPT and Grok, which can
   search their room, are given an agent's picked tools beside that search, each named for its app and
   described in the app's own words, marked as the app's; Workers AI's models aren't given them. It never has an app's address or token: it names a tool
-  and what to call it with, and Ember posts a card in the room, where the answer would go, saying
-  which agent wants to use which app, the tool, and everything it would be called with, as JSON.
+  and what to call it with, and Ember shows whoever asked a card, where the answer would go, saying
+  which agent wants to use which app, the tool, and everything it would be called with, exactly as
+  it would go: each field by name, a short value on its line, longer text quoted under it with its
+  line breaks, and only nested data, such as a list of objects, as JSON. As Slack shows an app's
+  ephemeral message, the card says "Only visible to you", and nobody else in the room sees it: it
+  isn't one of the room's messages, so it's in nobody's unread messages, search or history. A tab
+  shows it until it reconnects, and again after that while the call still waits.
   **Allow once** runs that call and no other, and **Deny** tells the model it wasn't allowed; either
-  is for whoever asked the agent or an administrator, and the card then says who answered. The answer
-  goes on from there, and waits again at the next call, up to five calls an answer. A model whose
+  is for whoever asked alone, and the card then says they answered. The answer, and any card the
+  tool answers with, go to the room as ever. The answer goes on from there, and waits again at the
+  next call, up to 20 calls an answer, all within the time and tokens its levels give it. While a
+  call runs, the room's typing line names it after the agent's name, as in "Recap is using Linear:
+  list_issues", or "Recap is searching this room", "is reading this room" or "is reading a thread" while it
+  reads the room; nothing of that is kept. A model whose
   provider then won't go on from a call is asked once more without the tools, told what each call came
   to, so that its answer still says what a call did. A call nobody
   answers in 15 minutes isn't run: its card says so in place of its buttons, and Ember forgets the
@@ -989,13 +1286,15 @@ allowed.
   cut short. One click is answered at a time on a card. Agents' own answers still get no buttons
   that act.
 - **Always allow** is an administrator's, for one agent and one tool: a box under each picked tool in
-  the agent's Tools card. That agent's calls of that tool are then made at once, with nobody asked,
-  for anyone who can ask the agent, so keep it for tools that only read, or whose every use you'd
-  allow. The room still sees each call: Ember posts a card saying which agent used which app, the
-  tool, and what it was called with, before it makes the call, and makes none it can't show, whether
-  the room wouldn't take the card or there are more than 3,000 characters to show. A call that then
-  isn't made after all, as Ember finds its server has changed the tool or can't get through to it, has its card changed to say so. Uncheck the box
-  and the tool asks first again, from the next call. It ends by itself when the tool is taken from
+  the agent's Tools card. That agent's calls of that tool in rooms open to everyone are then made at
+  once, with nobody asked, for anyone who can ask the agent, so keep it for tools that only read, or
+  whose every use you'd allow. In a DM or a private room each call asks first all the same, and one
+  the agent was about to make when its room was made private isn't made, nor one for a question
+  deleted meanwhile. Nothing is posted for such a call: the room sees only the typing line say which
+  app and tool the agent is using while it runs, and then the answer, and the tool's card, if it
+  answers with one. The Worker's log keeps a line for each, with the agent's and the app's ids and
+  the tool's name, not what it was called with. Uncheck the box and the tool asks first again, from
+  the next call. It ends by itself when the tool is taken from
   the agent, or when Ember finds its server has changed it: from then on the tool asks first, even
   once the server describes it as it did, until you check the box again.
 
@@ -1092,11 +1391,12 @@ the same client, made as them, and kept beside Ember's, sealed for that app and 
 ### Outside AI
 
 An AI app, such as Claude or ChatGPT, can connect to Ember and read it as one of the people in it,
-and send messages as them if they let it. Ember is an [MCP](https://modelcontextprotocol.io) server
-for that, at `/mcp` on its own address, the other way round from [Apps](#apps), where Ember's agents
-call other services' servers. It's off until an administrator turns on **Outside AI** on the AI
-assistant tab, which is there whether or not Ember AI is on, and until then nothing about it answers:
-`/mcp`, and the addresses below, answer 404.
+and send messages as them if they let it, in the rooms open to everyone, and in their direct messages
+and private rooms only if they let it into those too. Ember is an
+[MCP](https://modelcontextprotocol.io) server for that, at `/mcp` on its own address, the other way
+round from [Apps](#apps), where Ember's agents call other services' servers. It's off until an
+administrator turns on **Outside AI** on the AI assistant tab, which is there whether or not Ember AI
+is on, and until then nothing about it answers: `/mcp`, and the addresses below, answer 404.
 
 To connect an app, someone gives it Ember's address ending in `/mcp`, which the card and their profile
 show, as a custom connector or MCP server. The app sends their browser to a page of Ember's, which
@@ -1105,18 +1405,24 @@ could do as them, and says which site the browser goes back to, which is what te
 since the name is only what the app calls itself. **Allow** connects it. **Don't allow** goes back
 with nothing.
 
-- **What a connected app can do** is read what the person who connected it can: list the rooms
-  they're in, read a room's messages 40 at a time and a thread's, and search for words across those
-  rooms, the ones they've hidden and their direct messages too, as their own search does. It sees
-  nothing they don't. Its tools are `list_rooms`, `read_room`, `read_thread` and `search_messages`,
-  each marked as only reading.
+- **What a connected app can do** is read the rooms open to everyone that the person who connected
+  it is in: list them, read a room's messages 40 at a time and a thread's, and search for words
+  across those rooms, the ones they've hidden too, as their own search does. It sees nothing they
+  don't. Its tools are `list_rooms`, `read_room`, `read_thread` and `search_messages`, each marked as
+  only reading.
 - **It can send messages as them, if they let it.** The page that asks has a box for that, ticked
   unless they clear it, and their profile says which apps can. `send_message` posts Markdown to a room
-  they're in, or as a reply in a thread, and everyone there sees it as theirs: nothing marks it as
-  sent by an app. It mentions nobody and goes to no bot, so it calls neither @ember, an agent nor a
-  bot's webhook, even in a direct message with one, and one person's apps send at most 20 messages
-  a minute between them. An app that asks for nothing by name only
-  reads.
+  of theirs it reaches, or as a reply in a thread, and everyone there sees it as theirs: nothing marks
+  it as sent by an app. It mentions nobody and goes to no bot, so it calls neither @ember, an agent
+  nor a bot's webhook, even in a direct message with one, and one person's apps send at most 20
+  messages a minute between them. An app that asks for nothing by name only reads.
+- **Their direct messages and private rooms are theirs to let it into.** The page that asks has a
+  box for them, left clear unless they tick it, as Slack's scopes keep direct messages and private
+  channels apart from channels. Ticked, the app lists, reads, searches and, if it may send, sends in
+  those too. Clear, it can do none of that there, and a room that's made private is out of its reach
+  from then on, though they're still in it. Ember gives them only to an answer that says the box was
+  ticked, so a page that doesn't show the box never gives them. Apps connected before Ember asked
+  are kept out of them until they're connected again, and the profile says which apps can use them.
 - **Your profile lists the apps connected as you**, under **AI apps**, with when each was connected
   and last asked Ember anything, and **Disconnect**, which ends what that app was given at once. One
   person has at most 20.
@@ -1131,8 +1437,12 @@ with Ember as the authorization server:
 
 - `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server` say
   where, and a request to `/mcp` without a token answers 401 pointing at the first.
+- The scopes are `read`, `write`, for sending, and `private`, for direct messages and private rooms,
+  which gives no tools of its own. A request without a token names all three, and the page that asks
+  gives `write` unless it's cleared and `private` only if it's ticked. An app that asks for `private`
+  alone is asked to read with it.
 - An app names itself by the address of a Client ID Metadata Document, which Ember reads from a
-  public address only, or registers itself at `/oauth/register`, 10 times an hour from one address at
+  public address only, or registers itself at `/oauth/register`, 10 times an hour from one network at
   most. Either way it's a public client, with no secret, and proves itself with PKCE (S256).
 - The browser goes back only to an `https` address the app gave, or to `http` on the person's own
   computer, at any port, for an app that runs there. An app that's opened by a scheme of its own,
@@ -1174,14 +1484,29 @@ bar along the window's base, which follows you from page to page with the microp
 the screen, the button that opens the huddle again, and Leave; a phone's bar has the microphone and
 Leave, and opens the huddle at its name. Whoever is speaking has a green ring round their tile, and
 round their face on the bar. Your browser tells who by how loud each voice it plays is, and your own
-by your microphone, so nothing more is sent for it, and nobody muted shows as speaking. Cameras are
-640 by 360 at up to 500 kbps, and up to 25 can be on in a huddle at once. Chrome, Edge and the other
-browsers built on Chromium send a camera in a second size as well, 320 by 180 at up to 150 kbps, and
-a browser whose tiles are no taller than that, as with many people in the huddle, or beside a
-shared screen, is sent that size in place of the larger. Safari and Firefox send a camera in the one
-size, which everyone is sent. Your browser is sent the others' cameras only while you have the
-huddle open, and a camera's picture isn't kept in step with its person's voice, which travels apart
-from it.
+by your microphone, so nothing more is sent for it, and nobody muted shows as speaking. Up to 25
+cameras can be on in a huddle at once, as sharp as the workspace's video quality, which an
+administrator chooses, and is HD until one does. Chrome, Edge and the other browsers built on
+Chromium send a camera in three sizes at once: 320 by 180 at up to 150 kbps, 640 by 360 at up to
+500 kbps, and 1280 by 720 at up to 1.5 Mbps at HD, or 1920 by 1080 at up to 3 Mbps at Full HD, where
+Standard sends the first two only. A camera that takes less, as an older webcam does, is sent in
+fewer sizes. Each browser is sent the smallest of a camera's sizes that's as tall as its
+tiles, counting the screen's own pixels, up to two for each of the page's, as a Retina screen has:
+the small one with many people in the huddle, or beside a shared screen, and the large with few,
+whose tiles grow as wide as 640px at HD and 800px at Full HD, where Standard's stop at 420px. Safari
+and Firefox send a camera in one size, 640 by 360 at up to 500 kbps, which everyone is sent. Your
+browser is sent the others' cameras only while you have the huddle open, and a camera's picture
+isn't kept in step with its person's voice, which travels apart from it.
+
+Every couple of seconds your browser measures its connections to the SFU. Once much of what you
+receive or send is lost on the way, or round trips to the SFU take a second or more, the huddle says
+"Your connection is unstable" beside how many are in it, or on its bar, and the others see a wifi
+mark with a warning on your tile, until ten seconds go by without trouble. While what you receive
+struggles, your browser asks for the others' cameras a size smaller, and smaller again every six
+seconds, and ten seconds after it has steadied, a size larger, and so on back to the size your
+tiles show, waiting longer each time a larger size brings trouble back soon after. What your browser
+sends it adapts of itself. Much lost of one person's while the others' comes through is their
+trouble, which their own browser finds, and it isn't taken for yours.
 
 Share screen, beside the camera, has your browser ask which screen, window or tab to share, and
 shares it until you stop it there or in your browser. Two people can share at once, as in Slack's
@@ -1190,9 +1515,10 @@ screen large, all of it, in its own shape, under whose it is, with the huddle's 
 it, or under it, as on a phone held upright, whichever shows the screen larger. The tiles scroll by
 themselves once there are more than fit there. A second screen shows among the tiles, first of them,
 and a click on it shows it large in place of the other. Your own shows among your tiles, as the
-others see it. A screen is sent as large as 1920 by 1080, at up to 15 frames a second and 1.5 Mbps,
-without its sound, and only to those who have the huddle open: once it's minimized, its bar says
-who's sharing. A phone's browser has no screen to share, so phones watch.
+others see it. A screen is sent as large as 2560 by 1440 at up to 3 Mbps, or 1920 by 1080 at up to
+1.5 Mbps at Standard, at up to 15 frames a second, without its sound, and only to those who have the
+huddle open: once it's minimized, its bar says who's sharing. A phone's browser has no screen to
+share, so phones watch.
 
 On a phone, where the huddle is over all of the page and has no arrows, a button beside the camera,
 Switch camera, is there while your camera is on and the browser has another. It shows the camera
@@ -1207,29 +1533,139 @@ may refuse while the phone saves its battery. Whatever the browser stopped while
 app, the others' voices, their pictures or the telling of who's speaking, starts again as you come
 back to the page, and a tab that lost the room meanwhile joins the huddle again by itself.
 
+Raise hand, after the screen's button where the huddle is beside the sidebar, and on its bar there,
+shows a raised hand to everyone who has the huddle open: a sticker in the corner of your tile over
+your name, by its emoji and what it's called, as Slack shows one. The arrow beside the button lists
+the stickers there are, Slack's five: Raise hand, Be right back, Yes, No and Done. A sticker stays
+on your tile until you take it off, or show another in its place, and goes with you as you leave.
+While one shows, the button draws it, filled in, and takes it off, as Lower hand for a raised hand
+and as Remove sticker for another. A click on the sticker itself, on your own tile, takes it off
+too, and so does choosing it again. A tile under 176px wide has the sticker's emoji alone.
+
+React, the face after it, opens the reactions and stickers over the huddle's buttons, a tab for
+each. Reactions is the emoji picker: the emoji you pick is sent and the picker closes, as Slack's
+does. On everyone's screen it rises from the base of the people in the huddle for four seconds, over
+your name, as its emoji grows and it fades. While an emoji rises it has a pill in the corner of the
+people, which says who sent the first of them, "You" or their avatar, and how many have come since,
+and a click on it sends the same, as Slack's does. Several can rise at once, each from the next of
+five places, which are right of the people's middle, as Slack's are. Where the people have under
+672px, as beside the huddle's thread, the places are across more of them, and on a phone they stop
+short of the pills. Stickers lists the same five, which is where a phone has them, and closes as you
+choose one. On a phone narrower than 360px, React is in the menu of More, and on a screen too short
+for the two tabs over the emoji, as a phone's held on its side, they're beside them. A reaction
+holds still for someone who has asked their device for less motion, and a screen reader says each
+sticker and each reaction as it shows: "Sam Rivera: Hand raised", "Sam Rivera reacted with 🎉".
+Neither makes a sound or is kept anywhere, the huddle's bar shows no more of them than your own
+sticker on its button, and the room passes on twenty reactions from one tab in ten seconds at most.
+
 A sound plays as someone joins the huddle, yourself included, and another as someone leaves it. While
 you're the only one in it, quiet music plays on a loop, as Slack's does, from five seconds after you
 find yourself alone until someone joins you. The two sounds, and an invitation's ring, were written
 for Ember and the music was generated for it by Google's AI, so nothing is owed for playing them, and
 `apps/web/src/lib/huddle-sounds/` says where each came from and how to change them.
+
+Each person chooses which of these they hear, under **Huddle sounds** on their profile, where
+huddles are on: a switch for the music, "Play music when you're the only one in a huddle", one for
+the two sounds, "Play a sound when someone joins or leaves", and one for an invitation's ring, "Ring
+when someone invites you to a huddle". Each is on until they turn it off, and is saved as it's
+moved, with their account, as Slack keeps its preferences, so it holds wherever they're signed in,
+and their other tabs and devices go by it at once. So does the huddle they're in: the music stops
+as it's turned off, and turned on while they're alone, starts five seconds later. With the ring off
+an invitation still shows, without a sound, and still reaches them as a push notification where it
+would have. While they've paused their notifications it shows without a sound too, and isn't pushed,
+as [Push notifications](#push-notifications) says.
+
 Ctrl+Alt+Shift+H (⌘⌥⇧H on a Mac) leaves the huddle you're in, or opens the preview for the room
 you're looking at, and Ctrl+Shift+Space (⌘⇧Space) mutes and unmutes. The arrow beside the headphones
 copies the huddle's link, which opens the room at the preview, or the huddle once you're in it. A
 huddle takes up to 50 people and ends when the last of them leaves. A tab is in one huddle at a time,
 and joining a room's huddle from another tab or device leaves it in the first.
 
+A huddle has a message in its room, as Slack's does, which Ember writes as the huddle starts, in the
+name of whoever started it. Where a message has its author's face and name, it has the headphones
+on green and "A huddle is happening", with LIVE beside it, and under that the faces and names of
+whoever is in the huddle, and Join, which opens the preview, in any tab that isn't in it. Once the
+last of them has left it reads "A huddle happened", and says who was in it and for how long: "Sam
+and Priya were in the huddle for 24 minutes". It's a message in what else it has: its time and its
+link, reactions, and a thread, where what a huddle settled can be written down, and search finds it
+by "A huddle started", which it has for its text. But it marks nothing unread, notifies nobody and
+is sent to no webhook, since the sidebar already shows a huddle and an invitation rings whoever is
+wanted in it, and nobody can edit it. Whoever started the huddle can delete it, as can an
+administrator, which leaves the huddle going with no message. Someone who was in a huddle and joins
+the room's again within half a minute of its end goes on with that huddle, under the same message,
+so the last person's lost connection doesn't leave the room two of them. Anyone else starts another.
+
+A huddle that nobody joined leaves no message, as Slack's leaves none: once whoever started it has
+left, its message goes from the room, as a deleted message does. It stays where it's someone's to
+come back to: for whoever was invited into the huddle, as the others in a direct message are, so
+that a huddle nobody answered still shows there, and for a reply in its thread or a reaction.
+Whoever comes back to a huddle that left no message starts another.
+
+The huddle shows that thread itself, beside the people in it, where Slack's huddle window has it:
+under Thread, it says what a huddle's thread is for, then what's been written in it, over a composer
+to reply in, with files and links as in any thread. What you send there, everyone in the huddle
+reads as it comes, and it stays in the room, under the huddle's message, once the huddle is over.
+A reply begun in the thread beside the room is there in the huddle to go on with, and the room's has
+it as the huddle's left it. Close thread takes it away, as does Thread, among the huddle's buttons
+after React, which shows it again with the cursor in its composer: closed, it leaves its
+space to the people in the huddle, or to a screen someone shares. The thread is there as a huddle
+opens, in a window at least 1180px wide. A narrower one, or a phone, has the thread in the room,
+from the huddle's message. It comes to the huddle over a connection of its own to the huddle's room,
+whatever page the huddle is open over, and having it there is neither being in the room, which
+doesn't show you among who's here for it, nor reading it: what's said in the room meanwhile still
+marks the room unread, unless it's a reply sent there from the thread too, which you've seen. A
+huddle whose message has been deleted has no thread, and says so.
+
 A direct message has a huddle too, with the headphones at its top and its mark on its row in the
 sidebar, when there's someone in it to huddle with, which a bot or an AI agent isn't, nor anyone who
 can no longer sign in. Starting one there invites the others in it. Wherever they have Ember open,
 an invitation shows in the window's corner, under the header, whatever page they're on: who invites
 them, over Decline and Join. It rings for half a minute, in one of a browser's tabs at a time, and
-without a sound for someone who's in a huddle already. Join opens the huddle's preview, so nobody is
-in a huddle before they've said how they join it, and answering an invitation, either way, takes it
-down in their other tabs and on their other devices. Whoever started the huddle isn't told of a
-Decline. It stops ringing by itself once the huddle is over, or once they're in it. An invitation
-reaches the people in the direct message who hear its @mentions or more, so nobody who has turned
-its notifications off, and only where Ember is open: a device with Ember closed doesn't ring yet.
-Nothing is kept of an invitation, so one that comes while someone's connection is down is lost.
+without a sound for someone who's in a huddle already, or who has turned the ring off on their
+profile. Join opens the huddle's preview, so nobody is in a huddle before they've said how they join
+it, and answering an invitation, either way, takes it down in their other tabs and on their other
+devices. Whoever started the huddle isn't told of a Decline. It stops ringing by itself once the
+huddle is over, or once they're in it. An invitation reaches the people in the direct message who
+hear its @mentions or more, so nobody who has turned its notifications off. Nothing is kept of an
+invitation, so a tab whose connection is down when one comes never shows it.
+
+Anyone in a huddle can invite more of its room's people into it. Invite people, the first button
+along the huddle's base, or in the menu of More, the last before Leave, on a phone, lists the people
+in the room who aren't in the huddle and could join it, by name, 20 at a time under a search once
+there are more. Tick one or more, up to 50, and Send Invite has the room invite them as it does for
+a direct message's huddle, and an invitation into a shared room says which: "Priya Patel invites you
+to a huddle in Launch". Here too, it rings only those who hear the room's @mentions or more, and
+whoever sent it is told who they invited, not who it reached, nor of a Decline.
+
+Whoever an invitation reaches who has Ember in view nowhere is sent it as a push notification too,
+on each browser and phone where they turned notifications on: someone with no tab of Ember open,
+with every one in the background, or with none heard from in the last minute, as on a laptop gone
+to sleep. A tab says whether it's shown as it connects, and each time it's hidden or shown again.
+The notification is titled with who invites them and reads "Invites you to a huddle", and in which
+room for a shared room's, and opening it opens the room, where the huddle is to join. A push
+service keeps it for a minute for a device it can't reach, where it keeps a message's for four
+weeks, so a phone that was off isn't told of a huddle long over. Once shown, it stays until it's
+opened or dismissed: answering the invitation somewhere else, or the huddle ending, doesn't take it
+down. A tab in the background still shows the invitation, and rings if its browser lets it, so
+someone with Ember behind another tab may get both. So may someone looking at a tab left open
+since before Ember was updated to do this: such a tab doesn't say whether it's shown, so it
+doesn't count until it's reloaded.
+
+While huddles are on, the sidebar has a Huddles row over the rooms, as Slack's has, which opens the
+Huddles page. Happening now lists the huddles going on in your rooms and direct messages, the
+latest to start first: each with its room, LIVE, who's in it and when it started, their faces, and
+Join, which opens the preview, unless this tab is in that huddle. The rest of its card goes to the
+room. The row ends with how many of them there are, on green. Under them, Recent huddles lists the
+latest 50 that are over, as Slack's page does: each with its room, when it started, how long it
+went on, how many replies its thread has, and the faces of the first who were in it, whom a pointer
+names. A row goes to the huddle's thread, beside its room. Everyone in a room has its huddles
+there, whether they were in them or not, and the huddles from before Ember had the page are listed
+once someone next opens their room. A huddle nobody else joined is listed only while its thread has
+a reply, as Slack lists none that left nothing behind. One whose message is deleted goes from the
+list, as a deleted room's do, and the rooms you've hidden from your sidebar are left out of both
+lists and of the row's count. The page keeps up by itself: a huddle shows as it starts, moves to
+the recent ones as it ends, and counts its thread's replies as they're written. With huddles
+turned off the row goes from the sidebar, and the page, at `/huddles`, still lists the recent ones.
 
 An administrator turns huddles on under Huddles in community settings, with the switch on its card.
 Huddles run through Cloudflare's [Realtime SFU](https://developers.cloudflare.com/realtime/sfu/),
@@ -1258,6 +1694,28 @@ its person is told, and the room refuses any it's asked to show. With both off, 
 only. The room takes down whichever cameras and screens a tab left on, eight every half minute.
 Turning a switch on again gives its buttons back, and nobody's camera comes on, or screen is shared,
 by itself.
+
+Under that card is Video quality, Standard, HD or Full HD, which is HD until an administrator
+chooses another, and is saved as soon as it's chosen. Standard sends cameras at 640 by 360 and
+screens at up to 1920 by 1080, HD cameras at up to 1280 by 720 and screens at up to 2560 by 1440,
+and Full HD cameras at up to 1920 by 1080, with screens as at HD. A change applies to the cameras
+turned on and the screens shared after it, and those on already stay as they are. Full HD asks the
+most of a computer, whose browser encodes its camera three times over, and Chrome makes a camera's
+picture smaller while its computer is too busy to keep up, so it suits teams with fast computers and
+connections. What each costs is in [What it costs](#what-it-costs).
+
+A room can go without huddles, as a Slack channel can. While huddles are on, a room's settings have
+a Huddles switch for administrators, as only a Slack workspace's owners and admins change a
+channel's, which is on until one turns it off and saves. The person who made the room can change the
+rest of its settings, and has no switch unless they're an administrator. A room with it off has no
+headphones at its top, its huddle's link opens the room and says that huddles are turned off there,
+and the room lets nobody into a huddle. A huddle going on there ends, which the settings say before
+they're saved: each tab in it leaves as it hears of the change, and tells its person why, and the
+room ends it within half a minute for any that didn't. Everyone else in the room reads in its
+settings that it has no huddles. An administrator has a room's settings only while they're in the
+room, so a private room's huddles are for an administrator in it to turn off. A direct message has
+no settings, and its huddles go by who's in it. Turning huddles off for everyone leaves each room's
+switch as it was, for when they're on again.
 
 Some networks, like an office's or a hotel's, block the way a browser reaches the SFU, and nobody on
 one can connect to a huddle. A third card, Relay for strict networks, gives huddles a relay for them:
@@ -1329,7 +1787,8 @@ minutes, 5 tries and only until a newer one is sent, and with it they choose a n
 signs them in and ends their other sessions. The page says the same whether or not the address has an
 account. Ember emails an address at most 3 times an hour, counting Email domain's links, and until
 Ember has Turnstile's keys, each network can ask for 10 codes an hour. Each try of a code counts
-against sign-in's limit, 10 tries from a network in 3 minutes.
+against sign-in's limit, 10 tries from a network in 3 minutes. A network is an IPv4 address, or an
+IPv6 address's /64, since whoever has one address in a /64 has them all.
 
 Otherwise, someone who can't sign in gets a new password from `apps/worker/scripts/reset-password.ts`.
 The Worker takes recovery requests only while its `EMBER_RECOVERY_TOKEN` secret is set, and the
@@ -1368,8 +1827,10 @@ What a self-hoster should know, beyond keeping the setup password and link to th
 - An administrator can make a sign-in link for anyone, administrators included, which signs in as
   that person for 4 hours, more than once, while the session that showed it is still signed in as an
   administrator. Your own link works only while the session that showed it does, so signing out, a
-  password reset, or a new password saved in another session ends it. Its id travels in the
-  address's fragment, which no log sees.
+  password reset, or a new password saved in another session ends it. A new password saved in the
+  session that showed it, or Disconnect Memberful there, ends every link that session had shown until
+  then, those an administrator showed of other people included, and the ones it shows from then on
+  work. Its id travels in the address's fragment, which no log sees.
 - A file's address is signed and never expires: whoever has it can open the file until its message
   is deleted, as with Active Storage's links. A bot is given the addresses of the files in its rooms,
   with the messages its webhook is sent and those the bot API answers, so it can read them.
@@ -1393,8 +1854,8 @@ What a self-hoster should know, beyond keeping the setup password and link to th
   before scrypt are replaced as their passwords sign in.
 - A session lasts until it goes 400 days unused. Changing your email address or password takes
   your current password, so holding someone's session isn't enough to take their account, and
-  someone Memberful signs in without a password isn't given one, so it isn't enough to make another
-  way in either. A new password ends your other sessions and forgets their browsers' push
+  someone Memberful or single sign-on signs in without a password isn't given one, nor can they
+  connect the other, so it isn't enough to make another way in either. A new password ends your other sessions and forgets their browsers' push
   subscriptions. A password reset, deactivation or ban ends all of a person's sessions within a
   minute.
 - Until Ember is set up, only the setup password, or the setup link a deploy printed, opens the form,
@@ -1406,10 +1867,12 @@ What a self-hoster should know, beyond keeping the setup password and link to th
   localhost, and on a Worker with neither, setup is open or closed as [Deploying](#deploying) says.
 - `EMBER_GUEST_SIGN_IN=true` lets anyone with the address in with just a name, so keep it to
   `wrangler dev`, as `.dev.vars.example` says.
-- With Open on, anyone who finds the address can make an account, with any email address, and
-  create rooms unless Must be admin to create new rooms is on. Turnstile, given its keys, keeps most
-  bots out, and until then its limits keep a flood from filling the free plan. The join link has no
-  limits, since its secrecy is the gate: regenerate it if it gets out.
+- With Open on, anyone who finds the address can make an account, with any email address, create
+  rooms unless Must be admin to create new rooms is on, and notify a room with @channel and @here,
+  and everyone with @everyone, unless the switches beside it keep those to administrators.
+  Turnstile, given its keys, keeps most bots out, and until then its limits keep a flood from
+  filling the free plan. The join link has no limits, since its secrecy is the gate: regenerate it
+  if it gets out.
 - A Resend API key pasted into Set up email is kept encrypted, and never shown again, even to
   administrators: Membership says only that Ember has one. Make it a key with Sending access, as Resend
   suggests, so that one that got out could do no more than send email. A Turnstile secret key given in
@@ -1432,13 +1895,20 @@ What a self-hoster should know, beyond keeping the setup password and link to th
   and signs in with it alone. A webhook whose signature the webhook's secret key doesn't check is
   refused, and even a signed one only has Ember ask Memberful's API about a member, so one forged or
   sent again changes nothing.
+- A search with words passes over their matches in every open room on the way to a page of the rooms
+  it looks in, so it takes longer the more messages elsewhere have the words: about 0.1 to 0.3 ms more
+  for each thousand of them, in tests on one machine. It never shows or counts those, and everyone can
+  read an open room. The words of private rooms and DMs are kept apart by who can read them, so they
+  change nothing of another's search, once the index has kept apart those it took before it knew who
+  could read their rooms: the last hour's at once, and the rest up to 3,000 a day, newest first.
 - Custom CSS runs on every page for everyone, so it's an administrator's to write, like the rest of
   the workspace, and `EMBER_RECOVERY_TOKEN` can take over any account, so keep it set only while
   resetting a password, as above.
-- While [Outside AI](#outside-ai) is on, an AI app someone connects sees what they see, and writes as
-  them if they let it send, until they disconnect it on their profile, and whoever runs that app can
-  read it too. The page that asks them
-  names the site their browser goes back to, since anyone can register an app under any name.
+- While [Outside AI](#outside-ai) is on, an AI app someone connects sees the open rooms they're in,
+  and their direct messages and private rooms only if they tick those, and writes as them if they
+  let it send, until they disconnect it on their profile, and whoever runs that app can read it too.
+  The page that asks them names the site their browser goes back to, since anyone can register an app
+  under any name.
 - `/api/health` tells strangers only whether Ember is up; administrators and whoever sends the
   recovery token hear the rest. QR codes (`/qr_code/<id>`) are drawn for people signed in.
 
@@ -1482,7 +1952,10 @@ pages had them in October 2026:
   High and Long. Picking a model asks it a test question, then again at each Thinking level, each at
   most 2,000 tokens out. Each person's questions cost what the model they pick does, so add to the
   Models list only the models you're happy to pay for, and each [agent's](#ai-agents) what its own
-  model does at its own dials, whose most its page says. While Search the web is on, an answer can also
+  model does at its own dials, whose most its page says. An AI agent in a
+  [room's conversation](#in-a-rooms-conversation) asks its model once each time the room goes quiet
+  after people write there, which in a busy room can be a few times a minute, each with the room's
+  latest messages, though it writes nothing back when it has nothing to add. While Search the web is on, an answer can also
   search up to 5 times, which Anthropic charges $10 per 1,000 searches for and OpenAI
   its own price per search, and Cloudflare's Web Search API, for Grok and Workers AI's models, $0.25 per 1,000
   with its default provider, Ceramic.ai, paid with AI Gateway's credits. The results and pages it reads
@@ -1493,14 +1966,18 @@ pages had them in October 2026:
   huddle, and nothing for what they send it. The first 1,000 GB a month are free, and it's $0.05 per GB
   after that, as its page had it in November 2026. A voice is about 50 kbps to each person who hears
   it, so five people talking for an hour are sent under half a GB between them, and the free 1,000 GB
-  carry about 2,000 such hours a month. A camera is up to 500 kbps to each person who has the huddle
-  open, so the same five with their cameras on throughout are sent up to 4.5 GB more in the hour, and
-  the free 1,000 GB carry about 200 such hours a month. A camera from a browser that sends it in two
-  sizes is up to 150 kbps to each person whose tiles show it small, so twenty people with their
-  cameras on throughout, each in a window that shows the others small, are sent up to 26 GB in the
-  hour, where the larger size would come to 86. A shared screen is up to 1.5 Mbps to each person who
-  has the huddle open, so one shared with the other four throughout is up to 2.7 GB more in the
-  hour. Turning Cameras and Screen sharing off under Huddles keeps huddles to voices. A relay for
+  carry about 2,000 such hours a month. At HD, a camera is up to 1.5 Mbps to each person whose tiles
+  show it large, so the same five with their cameras on throughout, each seeing the others large,
+  are sent up to 13.5 GB more in the hour, and the free 1,000 GB carry about 70 such hours a month.
+  Full HD's 3 Mbps doubles that, to 27 GB, about 36 such hours, and Standard's 500 kbps keeps it to
+  4.5 GB, about 200 hours. Smaller tiles are sent smaller sizes: 500 kbps for the medium one and
+  150 kbps for the small, so twenty people with their cameras on throughout, each in a window that
+  shows the others small, are sent up to 26 GB in the hour, or up to 86 where their screens have two
+  pixels for each of the page's and are sent the medium size. A camera from Safari or Firefox is up to
+  500 kbps to each person who has the huddle open, whatever their tiles. A shared screen is up to
+  3 Mbps to each person who has the huddle open, or 1.5 Mbps at Standard, so one shared with the
+  other four throughout is up to 5.4 GB more in the hour, or 2.7 GB. Video quality under Huddles
+  chooses among them, and turning Cameras and Screen sharing off keeps huddles to voices. A relay for
   strict networks adds nothing to it: Cloudflare's TURN service is free of charge used with the SFU.
 
 Cloudflare's pages have the details: [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/),

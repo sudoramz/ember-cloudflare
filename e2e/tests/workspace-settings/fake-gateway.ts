@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import path from "node:path";
+import { QUIET } from "@ember/protocol/prompts";
 import { AI_GATEWAY_ACCOUNT, AI_GATEWAY_PORT } from "../../projects/workspace-settings";
 
 // AI Gateway for the Ember AI specs, at the address the second test server's AI_GATEWAY_URL names, as Ember
@@ -11,11 +12,14 @@ import { AI_GATEWAY_ACCOUNT, AI_GATEWAY_PORT } from "../../projects/workspace-se
 // any of its three formats. It answers with `HELLO` in the format asked, or, given a tool for searching
 // the web in Messages or Responses, with `FOUND`, citing `SOURCE`, as the model would once it had
 // searched, or, given Ember's own in Chat Completions, as Workers AI's models are, with a call of it, and
-// once told what it found, with `FOUND`, or, asked `CARD_QUESTION` last, with `CARDED` and a card's Slack
+// once told what it found, with `FOUND`, citing `SOURCE` by the number Ember gave it, which Ember takes
+// out, or, asked `CARD_QUESTION` last, with `CARDED` and a card's Slack
 // payload, or, asked `RECALL_QUESTION` last in Messages with the room's search among its tools, with a
 // call of it, and then with `RECALLED` and what the search found, or, asked `FILE_QUESTION` last in
 // Messages with an app's `create_issue` among its tools, with a call of that, and then with `FILED` and
-// what the call came to, refusing as Cloudflare does an account or a token it doesn't know. The REST API's model search
+// what the call came to, or, taking its turn in a room's conversation in Messages, where nobody asked it
+// anything, with `JOINED_IN` when the latest message there is `JOIN_IN_QUESTION`, and `QUIET` otherwise,
+// refusing as Cloudflare does an account or a token it doesn't know. The REST API's model search
 // lists two of Workers AI's models, `GEMMA` and one Ember doesn't offer, and its Web Search API finds
 // `SOURCE`, saying `FOUND`. It also serves the models file the second test server's EMBER_MODELS_URL
 // names, as GitHub serves the one on Ember's main branch (apps/worker/src/assistant/offered.ts): the
@@ -58,6 +62,14 @@ export const RECALLED = "The room's search says:";
  */
 export const FILE_QUESTION = "File an issue called";
 export const FILED = "The tracker says:";
+
+/**
+ * What a model in a room's conversation, which reads every message people write there, says when it
+ * takes its turn there, though nobody asked it anything: `JOINED_IN` when the latest message there is
+ * `JOIN_IN_QUESTION`, which it can help with, and `QUIET`, having nothing to add, to anything else.
+ */
+export const JOIN_IN_QUESTION = "Does anyone know how long the beta lasts?";
+export const JOINED_IN = "The beta lasts two weeks, and then the release goes out.";
 
 /** Where the models file is, as the second test server's EMBER_MODELS_URL names it. */
 const MODELS_FILE_PATH = "/models.json";
@@ -154,6 +166,8 @@ const answersSaying = (text: string): Record<string, unknown> => ({
 
 const ANSWERS = answersSaying(HELLO);
 const CARD_ANSWERS = answersSaying(`${CARDED}\n\n\`\`\`slack\n${JSON.stringify(CARD_PAYLOAD, null, 2)}\n\`\`\``);
+const JOINED_IN_ANSWERS = answersSaying(JOINED_IN);
+const QUIET_ANSWERS = answersSaying(QUIET);
 
 /** The paths of the formats with a tool for searching the web, with the answer saying `FOUND` once the model has searched. */
 const SEARCHED_ANSWERS: Record<string, unknown> = {
@@ -193,8 +207,8 @@ const SEARCH_CALL = {
   ],
 };
 
-/** What Grok or a Workers AI model says in Chat Completions once Ember has told it what its search found. */
-const FOUND_IN_CHAT = answersSaying(FOUND)["chat/completions"];
+/** What Grok or a Workers AI model says in Chat Completions once Ember has told it what its search found, citing the page it found by its number. */
+const FOUND_IN_CHAT = answersSaying(`${FOUND} [1]`)["chat/completions"];
 
 /** Whether `body` gives Grok or a Workers AI model Ember's own tool for searching the web, a function. */
 const takesSearchFunction = (body: Record<string, unknown>) =>
@@ -203,11 +217,17 @@ const takesSearchFunction = (body: Record<string, unknown>) =>
 /** Whether `body` ends with what Ember's tool for searching the web found, told to the model as the tool's answer. */
 const toldWhatItFound = (body: Record<string, unknown>) => Array.isArray(body.messages) && (body.messages.at(-1) as { role?: unknown } | undefined)?.role === "tool";
 
-/** Whether the last message `body` asks, in any format, is `CARD_QUESTION`, whatever came before it in the conversation. */
-function asksForCard(body: Record<string, unknown>): boolean {
+/** Whether the last message `body` asks, in any format, is `question`, whatever came before it in the conversation. */
+function asksLast(body: Record<string, unknown>, question: string): boolean {
   const turns: unknown[] = Array.isArray(body.messages) ? body.messages : Array.isArray(body.input) ? body.input : [];
-  return JSON.stringify(turns.at(-1) ?? null).includes(CARD_QUESTION);
+  return JSON.stringify(turns.at(-1) ?? null).includes(question);
 }
+
+/** Whether `body` has Anthropic's model take its turn in a room's conversation, as Ember tells it to (packages/protocol/src/prompts.ts). */
+export const takesTurn = (body: Record<string, unknown>) => typeof body.system === "string" && body.system.includes("Nobody asked you anything this time.");
+
+/** What Anthropic's model says when `body` has it take its turn in a room's conversation. Undefined for any other request. */
+const joiningIn = (body: Record<string, unknown>): unknown => (takesTurn(body) ? (asksLast(body, JOIN_IN_QUESTION) ? JOINED_IN_ANSWERS : QUIET_ANSWERS).messages : undefined);
 
 /**
  * What Anthropic's model does when the last thing `body`'s conversation asks is `RECALL_QUESTION` and it's
@@ -269,8 +289,8 @@ async function answer(request: IncomingMessage, response: ServerResponse, asked:
   if (provider !== undefined) {
     // It would pass a token in Authorization on to the provider, as a key of the account's own there.
     if (aigAuthorization !== `Bearer ${AI_GATEWAY_ACCOUNT.apiToken}` || request.headers.authorization !== undefined) return reply(401, { success: false, error: [{ code: 2009, message: "Unauthorized" }] });
-    const recalled = provider === "messages" ? (recalling(sent) ?? filing(sent)) : undefined;
-    return reply(200, recalled ?? ((searches(sent) && SEARCHED_ANSWERS[provider]) || (asksForCard(sent) ? CARD_ANSWERS : ANSWERS)[provider]));
+    const recalled = provider === "messages" ? (recalling(sent) ?? filing(sent) ?? joiningIn(sent)) : undefined;
+    return reply(200, recalled ?? ((searches(sent) && SEARCHED_ANSWERS[provider]) || (asksLast(sent, CARD_QUESTION) ? CARD_ANSWERS : ANSWERS)[provider]));
   }
   if (account !== AI_GATEWAY_ACCOUNT.accountId) {
     return reply(400, { success: false, errors: [{ code: 7003, message: `Could not route to /client/v4${path}, perhaps your object identifier is invalid?` }] });
@@ -280,7 +300,7 @@ async function answer(request: IncomingMessage, response: ServerResponse, asked:
   if (endpoint === "websearch/") return reply(200, WEB_SEARCH);
   const format = endpoint?.startsWith("v1/") ? endpoint.slice("v1/".length) : undefined;
   if (format === "chat/completions" && takesSearchFunction(sent)) return reply(200, toldWhatItFound(sent) ? FOUND_IN_CHAT : SEARCH_CALL);
-  const answers = asksForCard(sent) ? CARD_ANSWERS : ANSWERS;
+  const answers = asksLast(sent, CARD_QUESTION) ? CARD_ANSWERS : ANSWERS;
   const answered = format === undefined ? undefined : ((searches(sent) && SEARCHED_ANSWERS[format]) || answers[format]);
   if (answered === undefined) return reply(404, { success: false, errors: [{ code: 7000, message: "No route for that URI" }] });
   reply(200, answered);
